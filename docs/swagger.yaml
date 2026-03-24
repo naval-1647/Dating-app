@@ -1,0 +1,537 @@
+openapi: 3.0.0
+info:
+  title: Dating App API
+  description: Production-ready Dating App Backend API with authentication, matching, real-time chat, and notifications
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@datingapp.com
+
+servers:
+  - url: http://localhost:5000/api
+    description: Development server
+  - url: https://your-production-url.com/api
+    description: Production server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Enter your JWT access token
+
+  schemas:
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        isVerified:
+          type: boolean
+        isOnline:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Profile:
+      type: object
+      properties:
+        _id:
+          type: string
+        user:
+          type: string
+        name:
+          type: string
+        age:
+          type: integer
+          minimum: 18
+        gender:
+          type: string
+          enum: [male, female, non-binary, other]
+        lookingFor:
+          type: string
+          enum: [male, female, everyone, non-binary, other]
+        bio:
+          type: string
+          maxLength: 500
+        interests:
+          type: array
+          items:
+            type: string
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [Point]
+            coordinates:
+              type: array
+              items:
+                type: number
+        photos:
+          type: array
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+              publicId:
+                type: string
+              isPrimary:
+                type: boolean
+
+    Swipe:
+      type: object
+      properties:
+        _id:
+          type: string
+        userWhoSwiped:
+          type: string
+        userWhoWasSwiped:
+          type: string
+        action:
+          type: string
+          enum: [like, dislike, superlike]
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    Match:
+      type: object
+      properties:
+        _id:
+          type: string
+        users:
+          type: array
+          items:
+            type: string
+        isMatched:
+          type: boolean
+        lastMessage:
+          type: string
+        lastMessageAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    Message:
+      type: object
+      properties:
+        _id:
+          type: string
+        match:
+          type: string
+        sender:
+          type: string
+        receiver:
+          type: string
+        content:
+          type: string
+          maxLength: 1000
+        type:
+          type: string
+          enum: [text, image, gif, sticker]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    Notification:
+      type: object
+      properties:
+        _id:
+          type: string
+        recipient:
+          type: string
+        type:
+          type: string
+          enum: [match, message, like, superlike, profile_view, system, verification]
+        title:
+          type: string
+        message:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                password:
+                  type: string
+                  minLength: 6
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      accessToken:
+                        type: string
+                      refreshToken:
+                        type: string
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Login user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                email:
+                  type: string
+                phone:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      accessToken:
+                        type: string
+                      refreshToken:
+                        type: string
+
+  /profile:
+    post:
+      tags:
+        - Profile
+      summary: Create user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                age:
+                  type: integer
+                gender:
+                  type: string
+                bio:
+                  type: string
+                interests:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Profile created successfully
+
+    put:
+      tags:
+        - Profile
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                bio:
+                  type: string
+                interests:
+                  type: array
+      responses:
+        '200':
+          description: Profile updated successfully
+
+    get:
+      tags:
+        - Profile
+      summary: Get current user's profile
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      profile:
+                        $ref: '#/components/schemas/Profile'
+
+  /swipe/suggestions:
+    get:
+      tags:
+        - Swipe
+      summary: Get suggested profiles to swipe
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: gender
+          schema:
+            type: string
+            enum: [male, female, everyone]
+        - in: query
+          name: distance
+          schema:
+            type: integer
+            description: Distance in kilometers
+      responses:
+        '200':
+          description: Suggestions retrieved successfully
+
+  /swipe/{userId}:
+    post:
+      tags:
+        - Swipe
+      summary: Swipe on a user
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - action
+              properties:
+                action:
+                  type: string
+                  enum: [like, dislike, superlike]
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Swipe successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      swipe:
+                        $ref: '#/components/schemas/Swipe'
+                      isMatch:
+                        type: boolean
+                      match:
+                        $ref: '#/components/schemas/Match'
+
+  /matches:
+    get:
+      tags:
+        - Matches
+      summary: Get all matches for current user
+      responses:
+        '200':
+          description: Matches retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Match'
+
+  /chat/messages/{matchId}:
+    get:
+      tags:
+        - Chat
+      summary: Get messages for a match
+      parameters:
+        - in: path
+          name: matchId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Messages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+
+    post:
+      tags:
+        - Chat
+      summary: Send a message
+      parameters:
+        - in: path
+          name: matchId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  maxLength: 1000
+                type:
+                  type: string
+                  enum: [text, image, gif, sticker]
+      responses:
+        '201':
+          description: Message sent successfully
+
+  /notifications:
+    get:
+      tags:
+        - Notifications
+      summary: Get all notifications
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+        - in: query
+          name: unreadOnly
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Notifications retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'

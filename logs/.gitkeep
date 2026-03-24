@@ -1,0 +1,13 @@
+# Logs Directory
+
+This directory stores application logs.
+
+## Log Files
+
+- `error.log` - Error level logs only
+- `combined.log` - All logs combined
+
+## Log Rotation
+
+Logs are automatically rotated when they reach 5MB.
+Maximum 5 log files are kept for each type.
